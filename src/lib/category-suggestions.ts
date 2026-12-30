@@ -1,0 +1,73 @@
+'use client'
+
+// Catálogo de 50 tipos de categorías sugeridas (gastos) + 10 de ingresos.
+// Cada una trae nombre, icono y color listos: un toque la crea de verdad
+// (se filtran las que ya existen con el mismo nombre).
+
+interface Suggestion { name: string; icon: string; color: string }
+
+export const EXPENSE_SUGGESTIONS: Suggestion[] = [
+  { name: 'Supermercado', icon: 'shoppingcart', color: '#22C55E' },
+  { name: 'Verdulería', icon: 'leaf', color: '#84CC16' },
+  { name: 'Panadería', icon: 'cake', color: '#F59E0B' },
+  { name: 'Carnicería', icon: 'shoppingbag', color: '#EF4444' },
+  { name: 'Farmacia', icon: 'pill', color: '#14B8A6' },
+  { name: 'Gas doméstico', icon: 'fuel', color: '#F97316' },
+  { name: 'Agua', icon: 'droplets', color: '#06B6D4' },
+  { name: 'Luz eléctrica', icon: 'zap', color: '#EAB308' },
+  { name: 'Internet', icon: 'wifi', color: '#3B82F6' },
+  { name: 'Televisión / Cable', icon: 'tv', color: '#8B5CF6' },
+  { name: 'Teléfono móvil', icon: 'smartphone', color: '#0EA5E9' },
+  { name: 'Alquiler / Renta', icon: 'home', color: '#64748B' },
+  { name: 'Mantenimiento del edificio', icon: 'building', color: '#78716C' },
+  { name: 'Empleada del hogar', icon: 'handcoins', color: '#F43F5E' },
+  { name: 'Taxi', icon: 'car', color: '#F59E0B' },
+  { name: 'Pasajes de bus', icon: 'bus', color: '#3B82F6' },
+  { name: 'Gasolinera', icon: 'fuel', color: '#DC2626' },
+  { name: 'Peajes y estacionamiento', icon: 'car', color: '#334155' },
+  { name: 'Mantenimiento del auto', icon: 'wrench', color: '#0F766E' },
+  { name: 'Universidad / Matrícula', icon: 'graduation', color: '#8B5CF6' },
+  { name: 'Útiles escolares', icon: 'book', color: '#3B82F6' },
+  { name: 'Colegio', icon: 'bookopen', color: '#14B8A6' },
+  { name: 'Doctor', icon: 'stethoscope', color: '#EF4444' },
+  { name: 'Medicinas', icon: 'pill', color: '#22C55E' },
+  { name: 'Odontólogo', icon: 'health', color: '#06B6D4' },
+  { name: 'Gimnasio', icon: 'dumbbell', color: '#F97316' },
+  { name: 'Deporte / Cancha', icon: 'medal', color: '#EAB308' },
+  { name: 'Cine', icon: 'popcorn', color: '#A855F7' },
+  { name: 'Streaming', icon: 'tv', color: '#EF4444' },
+  { name: 'Música', icon: 'music', color: '#EC4899' },
+  { name: 'Videojuegos', icon: 'gamepad', color: '#8B5CF6' },
+  { name: 'Restaurantes', icon: 'restaurant', color: '#F59E0B' },
+  { name: 'Delivery', icon: 'package', color: '#10B981' },
+  { name: 'Cafetería', icon: 'coffee', color: '#B45309' },
+  { name: 'Snacks', icon: 'popcorn', color: '#F59E0B' },
+  { name: 'Ropa', icon: 'shirt', color: '#D946EF' },
+  { name: 'Calzado', icon: 'shoppingbag', color: '#334155' },
+  { name: 'Peluquería', icon: 'scissors', color: '#EC4899' },
+  { name: 'Cosméticos', icon: 'sparkles', color: '#F43F5E' },
+  { name: 'Mascotas', icon: 'paw', color: '#F59E0B' },
+  { name: 'Veterinaria', icon: 'heart', color: '#EF4444' },
+  { name: 'Regalos', icon: 'gift', color: '#8B5CF6' },
+  { name: 'Fiestas y celebraciones', icon: 'cake', color: '#EC4899' },
+  { name: 'Muebles', icon: 'sofa', color: '#B45309' },
+  { name: 'Electrodomésticos', icon: 'washingmachine', color: '#3B82F6' },
+  { name: 'Reparaciones del hogar', icon: 'hammer', color: '#78716C' },
+  { name: 'Seguros', icon: 'umbrella', color: '#0EA5E9' },
+  { name: 'Impuestos y trámites', icon: 'receipt', color: '#334155' },
+  { name: 'Comisiones bancarias', icon: 'creditcard', color: '#64748B' },
+  { name: 'Viajes', icon: 'plane', color: '#06B6D4' },
+]
+
+export const INCOME_SUGGESTIONS: Suggestion[] = [
+  { name: 'Sueldo', icon: 'banknote', color: '#22C55E' },
+  { name: 'Ventas', icon: 'shoppingbag', color: '#10B981' },
+  { name: 'Trabajo independiente', icon: 'laptop', color: '#3B82F6' },
+  { name: 'Bonos', icon: 'gift', color: '#8B5CF6' },
+  { name: 'Reembolsos', icon: 'coins', color: '#EAB308' },
+  { name: 'Intereses ganados', icon: 'trendingup', color: '#14B8A6' },
+  { name: 'Alquiler cobrado', icon: 'home', color: '#0EA5E9' },
+  { name: 'Ventas por Yape', icon: 'smartphone', color: '#742384' },
+  { name: 'Regalo recibido', icon: 'heart', color: '#EC4899' },
+  { name: 'Devolución de impuestos', icon: 'receipt', color: '#64748B' },
+]
