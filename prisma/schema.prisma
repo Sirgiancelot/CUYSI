@@ -1,0 +1,343 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Las fechas se guardan como String "yyyy-MM-dd" para evitar desfases de zona horaria.
+
+model Account {
+  id              String   @id @default(cuid())
+  name            String
+  type            String   @default("efectivo") // efectivo | banco | tarjeta | digital | inversiones | otro
+  currency        String   @default("PEN")
+  initialBalance  Float    @default(0)
+  icon            String   @default("wallet")
+  color           String   @default("#10B981")
+  accountNumber   String   @default("") // número de cuenta o tarjeta
+  institution     String   @default("") // banco o proveedor conectado (p. ej. BCP, Interbank, Google Pay)
+  connected       Boolean  @default(false) // cuenta enlazada desde "Encuentra tu banco"
+  lastSync        DateTime? // última sincronización de la conexión
+  creditLimit     Float? // límite de crédito / sobregiro (tarjetas de crédito)
+  balanceDisplay  String   @default("deuda") // tarjeta: deuda (cuánto debes) | disponible (cuánto puedes gastar)
+  paymentDueDay   Int? // día del mes en que vence la tarjeta (1..31)
+  minBalanceAlert Boolean  @default(false) // notificar cuando el saldo (o crédito disponible) baje del mínimo
+  minBalance      Float    @default(0) // cantidad mínima para la alerta
+  maxBalanceAlert Boolean  @default(false) // notificar cuando el saldo supere el máximo
+  maxBalance      Float    @default(0) // cantidad máxima para la alerta
+  archived        Boolean  @default(false)
+  order           Int      @default(0)
+  transactions    Transaction[] @relation("TxAccount")
+  transfersIn     Transaction[] @relation("TxToAccount")
+  createdAt       DateTime @default(now())
+}
+
+model Category {
+  id           String   @id @default(cuid())
+  name         String
+  kind         String   @default("expense") // expense | income
+  icon         String   @default("tag")
+  color        String   @default("#64748B")
+  parentId     String?
+  parent       Category?  @relation("CatTree", fields: [parentId], references: [id], onDelete: Cascade)
+  subcategories Category[] @relation("CatTree")
+  createdAt    DateTime @default(now())
+}
+
+model Transaction {
+  id           String   @id @default(cuid())
+  kind         String   @default("expense") // expense | income | transfer
+  amount       Float // en la moneda original
+  currency     String   @default("PEN")
+  factor       Float    @default(1) // factor aplicado: 1 moneda = factor BASE (editable)
+  amountBase   Float    @default(0) // monto convertido a moneda base al registrar
+  toAmount     Float? // transferencia: monto acreditado en la cuenta destino
+  toCurrency   String?
+  accountId    String
+  account      Account  @relation("TxAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  toAccountId  String?
+  toAccount    Account? @relation("TxToAccount", fields: [toAccountId], references: [id], onDelete: SetNull)
+  categoryId   String?
+  tagIds       String   @default("") // etiquetas separadas por coma (ids de Tag)
+  date         String // yyyy-MM-dd
+  note         String   @default("")
+  merchant     String   @default("")
+  paymentMethod String  @default("") // efectivo | debito | credito | transferencia | cupon | movil | web (Tipo de pago)
+  place        String   @default("") // lugar de la transacción (nombre)
+  lat          Float? // latitud del lugar (opcional)
+  lng          Float? // longitud del lugar (opcional)
+  hasPhoto     Boolean  @default(false)
+  photo        String? // dataURL WebP comprimido en cliente
+  source       String   @default("manual") // manual | voz | importado | programado | deuda
+  plannedId    String?
+  createdAt    DateTime @default(now())
+}
+
+model Goal {
+  id            String             @id @default(cuid())
+  name          String
+  target        Float
+  currency      String             @default("PEN")
+  deadline      String? // yyyy-MM-dd
+  icon          String             @default("target")
+  color         String             @default("#14B8A6")
+  note          String             @default("")
+  status        String             @default("active") // active | paused | done (pestañas Activo/Pausado/Alcanzado)
+  contributions GoalContribution[]
+  createdAt     DateTime           @default(now())
+}
+
+model GoalContribution {
+  id        String   @id @default(cuid())
+  goalId    String
+  goal      Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  amount    Float
+  currency  String   @default("PEN")
+  date      String // yyyy-MM-dd
+  note      String   @default("")
+  scheduled Boolean  @default(false) // aporte programado
+  frequency String? // weekly | biweekly | monthly
+  nextDate  String?
+  createdAt DateTime @default(now())
+}
+
+model Debt {
+  id           String        @id @default(cuid())
+  name         String
+  direction    String        @default("owe") // owe = yo debo | lend = me deben
+  principal    Float
+  interestRate Float         @default(0) // % anual
+  currency     String        @default("PEN")
+  installments Int           @default(1)
+  startDate    String // yyyy-MM-dd
+  paymentDay   Int           @default(1) // día de pago del mes
+  counterparty String        @default("")
+  note         String        @default("")
+  closed       Boolean       @default(false) // pestañas Activo / Cerrado como en la app de referencia
+  payments     DebtPayment[]
+  createdAt    DateTime      @default(now())
+}
+
+model DebtPayment {
+  id       String   @id @default(cuid())
+  debtId   String
+  debt     Debt     @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  amount   Float
+  currency String   @default("PEN")
+  date     String // yyyy-MM-dd
+  note     String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model Investment {
+  id           String   @id @default(cuid())
+  name         String
+  kind         String   @default("acciones") // acciones | cripto | fondo | bono | metal | inmueble | otro
+  quantity     Float    @default(1)
+  buyPrice     Float    @default(0)
+  currentPrice Float    @default(0)
+  currency     String   @default("PEN")
+  date         String // yyyy-MM-dd
+  note         String   @default("")
+  createdAt    DateTime @default(now())
+}
+
+model Budget {
+  id         String   @id @default(cuid())
+  name       String
+  categoryId String?
+  amount     Float
+  currency   String   @default("PEN")
+  period     String   @default("monthly") // daily | weekly | monthly | yearly | onetime
+  startDate  String? // yyyy-MM-dd · solo "onetime": desde cuándo se cuentan los gastos
+  createdAt  DateTime @default(now())
+}
+
+model LoyaltyCard {
+  id         String   @id @default(cuid())
+  name       String // tienda o programa (Ej. Metro, Wanawana)
+  cardNumber String   @default("")
+  holder     String   @default("") // titular de la tarjeta
+  note       String   @default("")
+  icon       String   @default("creditcard")
+  color      String   @default("#1565C0")
+  archived   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Warranty {
+  id            String   @id @default(cuid())
+  productName   String
+  store         String   @default("")
+  purchaseDate  String // yyyy-MM-dd
+  durationMonths Int     @default(12) // duración de la garantía en meses
+  price         Float    @default(0)
+  currency      String   @default("PEN")
+  serial        String   @default("") // número de serie / factura
+  note          String   @default("")
+  icon          String   @default("shield")
+  color         String   @default("#14B8A6")
+  createdAt     DateTime @default(now())
+}
+
+model Template {
+  id            String   @id @default(cuid())
+  name          String
+  kind          String   @default("expense") // expense | income
+  amount        Float
+  currency      String   @default("PEN")
+  factor        Float    @default(1)
+  accountId     String
+  categoryId    String?
+  tagIds        String   @default("") // etiquetas separadas por coma
+  note          String   @default("")
+  merchant      String   @default("") // beneficiario o comercio
+  paymentMethod String   @default("") // tipo de pago
+  place         String   @default("") // lugar
+  lat           Float?
+  lng           Float?
+  icon          String   @default("bookmark")
+  color         String   @default("#1565C0")
+  timesUsed     Int      @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model Planned {
+  id           String   @id @default(cuid())
+  name         String
+  kind         String   @default("expense") // expense | income
+  amount       Float
+  currency     String   @default("PEN")
+  factor       Float    @default(1)
+  accountId    String
+  categoryId   String?
+  frequency    String   @default("monthly") // weekly | biweekly | monthly | quarterly | yearly
+  nextDate     String // yyyy-MM-dd
+  remindDays   Int      @default(3)
+  active       Boolean  @default(true)
+  autoRegister Boolean  @default(false)
+  note         String   @default("")
+  createdAt    DateTime @default(now())
+}
+
+model Rate {
+  code      String   @id // código de moneda; la BASE no necesita fila (factor 1)
+  rate      Float // cuántas unidades de esta moneda equivalen a 1 BASE
+  symbol    String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+model Member {
+  id        String   @id @default(cuid())
+  name      String
+  color     String   @default("#14B8A6")
+  role      String   @default("miembro") // admin | miembro
+  createdAt DateTime @default(now())
+}
+
+model SharedList {
+  id        String       @id @default(cuid())
+  name      String
+  kind      String       @default("gastos") // gastos | compras
+  note      String       @default("")
+  items     SharedItem[]
+  createdAt DateTime     @default(now())
+}
+
+model SharedItem {
+  id       String     @id @default(cuid())
+  listId   String
+  list     SharedList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  name     String
+  amount   Float      @default(0)
+  currency String     @default("PEN")
+  paidById String?
+  done     Boolean    @default(false)
+  date     String // yyyy-MM-dd
+  createdAt DateTime  @default(now())
+}
+
+model ShoppingList {
+  id        String         @id @default(cuid())
+  name      String
+  note      String         @default("")
+  color     String         @default("#22C55E")
+  icon      String         @default("shoppingcart")
+  archived  Boolean        @default(false)
+  items     ShoppingItem[]
+  createdAt DateTime       @default(now())
+}
+
+model ShoppingItem {
+  id        String       @id @default(cuid())
+  listId    String
+  list      ShoppingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  name      String
+  qty       Float        @default(1) // cantidad
+  unitPrice Float        @default(0) // precio unitario estimado
+  currency  String       @default("PEN")
+  done      Boolean      @default(false)
+  createdAt DateTime     @default(now())
+}
+
+model Tag {
+  id      String  @id @default(cuid())
+  name    String
+  color   String  @default("#F97316")
+  createdAt DateTime @default(now())
+}
+
+model Rule {
+  id         String  @id @default(cuid())
+  keyword    String // palabra clave a buscar (sin distinción de mayúsculas)
+  field      String  @default("both") // both | merchant | note
+  categoryId String // categoría que se asigna automáticamente
+  kind       String  @default("any") // any | expense | income
+  active     Boolean @default(true)
+  timesApplied Int   @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model SavedFilter {
+  id         String @id @default(cuid())
+  name       String
+  query      String @default("")
+  kind       String @default("all")
+  categoryId String @default("all")
+  accountId  String @default("all")
+  month      String @default("all")
+  tagId      String @default("all")
+  range      String @default("30") // 7 | 30 | 12w | 6m | 1y
+  createdAt  DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+// Cuenta de Google vinculada (inicio de sesión con Google). El respaldo de la
+// app se guarda en la nube de la app vinculado a este correo y se restaura
+// automáticamente cuando la sesión vuelve a iniciarse en cualquier dispositivo.
+model GoogleUser {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String   @default("")
+  picture   String   @default("")
+  lastLogin DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+// Respaldo COMPLETO de la app (todas las tablas + ajustes) en formato JSON,
+// uno por correo de Google. Se actualiza al respaldar y con el auto-respaldo.
+model CloudBackup {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  data      String // JSON completo (mismo formato que GET /api/backup)
+  sizeBytes Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
